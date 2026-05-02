@@ -35,7 +35,7 @@ class Player {
             if (Math.abs(this.vx) < 0.1) this.vx = 0;
         }
 
-        if (this.inputHandler.isJumpPressed()) {
+        if (this.inputHandler.isJumpJustPressed()) {
             this.jumpBufferTimer = CONFIG.JUMP_BUFFER_FRAMES;
         }
         

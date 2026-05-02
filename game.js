@@ -189,6 +189,8 @@ function gameLoop(timestamp) {
     GameState.player.update(1);
     render();
 
+    GameState.inputHandler.update();
+
     requestAnimationFrame(gameLoop);
 }
 
