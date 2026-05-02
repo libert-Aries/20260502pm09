@@ -39,34 +39,49 @@ class EventBus {
 
 class InputHandler {
     constructor() {
-        this.keys = {};
+        this.currentKeys = {};
+        this.previousKeys = {};
         
         document.addEventListener('keydown', (e) => {
-            this.keys[e.code] = true;
+            this.currentKeys[e.code] = true;
             if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
                 e.preventDefault();
             }
         });
 
         document.addEventListener('keyup', (e) => {
-            this.keys[e.code] = false;
+            this.currentKeys[e.code] = false;
         });
     }
 
+    update() {
+        this.previousKeys = { ...this.currentKeys };
+    }
+
     isLeftPressed() {
-        return this.keys['ArrowLeft'] || this.keys['KeyA'];
+        return this.currentKeys['ArrowLeft'] || this.currentKeys['KeyA'];
     }
 
     isRightPressed() {
-        return this.keys['ArrowRight'] || this.keys['KeyD'];
+        return this.currentKeys['ArrowRight'] || this.currentKeys['KeyD'];
     }
 
     isJumpPressed() {
-        return this.keys['ArrowUp'] || this.keys['Space'] || this.keys['KeyW'];
+        return this.currentKeys['ArrowUp'] || this.currentKeys['Space'] || this.currentKeys['KeyW'];
+    }
+
+    isJumpJustPressed() {
+        const currentJump = this.currentKeys['ArrowUp'] || this.currentKeys['Space'] || this.currentKeys['KeyW'];
+        const previousJump = this.previousKeys['ArrowUp'] || this.previousKeys['Space'] || this.previousKeys['KeyW'];
+        return currentJump && !previousJump;
     }
 
     isKeyPressed(code) {
-        return this.keys[code];
+        return this.currentKeys[code];
+    }
+
+    isKeyJustPressed(code) {
+        return this.currentKeys[code] && !this.previousKeys[code];
     }
 }
 
