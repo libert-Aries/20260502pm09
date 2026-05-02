@@ -6,7 +6,12 @@ const CONFIG = {
     PLAYER_WIDTH: 20,
     PLAYER_HEIGHT: 24,
     COLS: 32,
-    ROWS: 20
+    ROWS: 20,
+    
+    JUMP_BUFFER_FRAMES: 8,
+    COYOTE_TIME_FRAMES: 10,
+    
+    COLLISION_TOLERANCE: 5
 };
 
 const COLORS = {

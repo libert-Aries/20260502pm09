@@ -1,58 +1,68 @@
-const game = {
+const GameState = {
     canvas: null,
     ctx: null,
     currentLevel: 0,
     lives: 3,
-    coins: 0,
-    totalCoins: 0,
     isPlaying: false,
     isGameOver: false,
     isLevelComplete: false,
     player: null,
-    keys: {},
     levelData: null,
-    collectedCoins: new Set(),
     movingPlatforms: [],
     hiddenCoins: [],
-    revealedHiddenCoins: new Set(),
-    animFrame: 0
+    animFrame: 0,
+    
+    eventBus: null,
+    inputHandler: null,
+    collisionChecker: null,
+    coinManager: null
 };
 
 function initGame() {
-    game.canvas = document.getElementById('gameCanvas');
-    game.ctx = game.canvas.getContext('2d');
+    GameState.canvas = document.getElementById('gameCanvas');
+    GameState.ctx = GameState.canvas.getContext('2d');
 
-    document.addEventListener('keydown', (e) => {
-        game.keys[e.code] = true;
-        if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
-            e.preventDefault();
+    GameState.eventBus = new EventBus();
+    GameState.inputHandler = new InputHandler();
+    GameState.collisionChecker = new CollisionChecker(null, [], []);
+    GameState.coinManager = new CoinManager(GameState.eventBus);
+
+    setupEventListeners();
+
+    GameState.eventBus.on('ui:update', (data) => {
+        if (data.coins !== undefined) {
+            GameState.coins = data.coins;
+            updateUI();
         }
     });
 
-    document.addEventListener('keyup', (e) => {
-        game.keys[e.code] = false;
-    });
+    GameState.eventBus.on('player:die', handlePlayerDie);
+    GameState.eventBus.on('level:complete', handleLevelComplete);
 
-    document.getElementById('restartBtn').onclick = restartGame;
-    document.getElementById('startBtn').onclick = startGame;
+    if (typeof setCoinManager === 'function') {
+        setCoinManager(GameState.coinManager);
+    }
 
     updateUI();
     drawBackground();
 }
 
+function setupEventListeners() {
+    document.getElementById('restartBtn').onclick = restartGame;
+    document.getElementById('startBtn').onclick = startGame;
+}
+
 function startGame() {
-    if (game.currentLevel >= LEVELS.length) {
-        game.currentLevel = 0;
+    if (GameState.currentLevel >= LEVELS.length) {
+        GameState.currentLevel = 0;
     }
     
-    game.isPlaying = true;
-    game.isGameOver = false;
-    game.isLevelComplete = false;
-    game.lives = 3;
-    game.coins = 0;
-    game.collectedCoins.clear();
+    GameState.isPlaying = true;
+    GameState.isGameOver = false;
+    GameState.isLevelComplete = false;
+    GameState.lives = 3;
     
-    loadLevel(game.currentLevel);
+    loadLevel(GameState.currentLevel);
     hideOverlay();
     updateUI();
     
@@ -63,94 +73,118 @@ function startGame() {
 }
 
 function loadLevel(levelIndex) {
-    game.levelData = JSON.parse(JSON.stringify(LEVELS[levelIndex]));
-    game.hiddenCoins = game.levelData.hiddenCoins || [];
+    GameState.levelData = JSON.parse(JSON.stringify(LEVELS[levelIndex]));
+    GameState.hiddenCoins = GameState.levelData.hiddenCoins || [];
     
-    const startPos = game.levelData.playerStart;
-    game.player = new Player(
+    GameState.eventBus.emit('level:load', { level: levelIndex });
+    
+    GameState.collisionChecker.setLevelData(GameState.levelData);
+    GameState.collisionChecker.setHiddenCoins(GameState.hiddenCoins);
+    
+    const startPos = GameState.levelData.playerStart;
+    GameState.player = new Player(
         startPos.x * CONFIG.TILE_SIZE,
-        (startPos.y - 1) * CONFIG.TILE_SIZE
+        (startPos.y - 1) * CONFIG.TILE_SIZE,
+        GameState.inputHandler,
+        GameState.collisionChecker,
+        GameState.eventBus
     );
 
-    game.movingPlatforms = [];
-    for (let mpData of game.levelData.movingPlatforms) {
-        game.movingPlatforms.push({
+    GameState.movingPlatforms = [];
+    for (let mpData of GameState.levelData.movingPlatforms) {
+        GameState.movingPlatforms.push({
             ...mpData,
             currentX: mpData.col,
             velocityX: 0
         });
     }
+    
+    GameState.collisionChecker.setMovingPlatforms(GameState.movingPlatforms);
 }
 
 function respawnPlayer() {
-    const startPos = game.levelData.playerStart;
-    game.player.x = startPos.x * CONFIG.TILE_SIZE;
-    game.player.y = (startPos.y - 1) * CONFIG.TILE_SIZE;
-    game.player.vx = 0;
-    game.player.vy = 0;
-    game.player.isGrounded = false;
+    const startPos = GameState.levelData.playerStart;
+    GameState.player.x = startPos.x * CONFIG.TILE_SIZE;
+    GameState.player.y = (startPos.y - 1) * CONFIG.TILE_SIZE;
+    GameState.player.vx = 0;
+    GameState.player.vy = 0;
+    GameState.player.isGrounded = false;
+    GameState.player.jumpBufferTimer = 0;
+    GameState.player.coyoteTimeTimer = 0;
+}
+
+function handlePlayerDie() {
+    GameState.lives--;
+    updateUI();
+
+    if (GameState.lives <= 0) {
+        gameOver();
+    } else {
+        respawnPlayer();
+    }
+}
+
+function handleLevelComplete() {
+    GameState.isLevelComplete = true;
+    showOverlay('关卡完成!', `收集了 ${GameState.coinManager.getCoins()} 枚金币`);
+    document.getElementById('startBtn').textContent = '下一关';
+    document.getElementById('startBtn').onclick = nextLevel;
 }
 
 function gameOver() {
-    game.isGameOver = true;
-    game.isPlaying = false;
-    showOverlay('游戏结束', `总共收集: ${game.totalCoins} 金币`);
+    GameState.isGameOver = true;
+    GameState.isPlaying = false;
+    showOverlay('游戏结束', `总共收集: ${GameState.coinManager.getTotalCoins()} 金币`);
     document.getElementById('startBtn').textContent = '重新开始';
-    game.totalCoins = 0;
 }
 
 function nextLevel() {
-    game.currentLevel++;
+    GameState.currentLevel++;
     
-    if (game.currentLevel >= LEVELS.length) {
-        showOverlay('恭喜通关!', `总共收集: ${game.totalCoins} 金币\n完成所有关卡!`);
+    if (GameState.currentLevel >= LEVELS.length) {
+        showOverlay('恭喜通关!', `总共收集: ${GameState.coinManager.getTotalCoins()} 金币\n完成所有关卡!`);
         document.getElementById('startBtn').textContent = '重新开始';
-        game.isPlaying = false;
-        game.currentLevel = 0;
-        game.totalCoins = 0;
+        GameState.isPlaying = false;
+        GameState.currentLevel = 0;
         return;
     }
 
-    game.coins = 0;
-    game.collectedCoins.clear();
-    loadLevel(game.currentLevel);
+    loadLevel(GameState.currentLevel);
     hideOverlay();
     updateUI();
     
-    game.isLevelComplete = false;
-    game.isPlaying = true;
+    GameState.isLevelComplete = false;
+    GameState.isPlaying = true;
 }
 
 function restartGame() {
-    game.currentLevel = 0;
-    game.totalCoins = 0;
-    game.coins = 0;
-    game.lives = 3;
-    game.collectedCoins.clear();
-    game.revealedHiddenCoins.clear();
+    GameState.currentLevel = 0;
+    GameState.lives = 3;
     
-    loadLevel(game.currentLevel);
+    GameState.eventBus.emit('game:restart');
+    
+    loadLevel(GameState.currentLevel);
     updateUI();
     
-    if (!game.isPlaying) {
+    if (!GameState.isPlaying) {
         showOverlay('像素闯关', '准备好了吗？');
     }
 }
 
 function gameLoop(timestamp) {
-    if (!game.isPlaying || game.isLevelComplete || game.isGameOver) return;
+    if (!GameState.isPlaying || GameState.isLevelComplete || GameState.isGameOver) return;
 
-    game.animFrame++;
+    GameState.animFrame++;
 
     updateMovingPlatforms();
-    game.player.update(1);
+    GameState.player.update(1);
     render();
 
     requestAnimationFrame(gameLoop);
 }
 
 function updateMovingPlatforms() {
-    for (let mp of game.movingPlatforms) {
+    for (let mp of GameState.movingPlatforms) {
         const oldX = mp.currentX;
         
         if (mp.type === 'horizontal') {
@@ -171,12 +205,12 @@ function updateMovingPlatforms() {
 
 function updateUI() {
     let hearts = '';
-    for (let i = 0; i < game.lives; i++) {
+    for (let i = 0; i < GameState.lives; i++) {
         hearts += '❤️';
     }
     document.getElementById('livesDisplay').textContent = hearts || '💔';
-    document.getElementById('coinsDisplay').textContent = game.coins;
-    document.getElementById('levelDisplay').textContent = game.currentLevel + 1;
+    document.getElementById('coinsDisplay').textContent = GameState.coinManager ? GameState.coinManager.getCoins() : 0;
+    document.getElementById('levelDisplay').textContent = GameState.currentLevel + 1;
 }
 
 function showOverlay(title, text) {

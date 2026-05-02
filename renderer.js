@@ -1,20 +1,26 @@
+let coinManager = null;
+
+function setCoinManager(manager) {
+    coinManager = manager;
+}
+
 function drawBackground() {
-    const ctx = game.ctx;
+    const ctx = GameState.ctx;
     ctx.fillStyle = COLORS.SKY;
-    ctx.fillRect(0, 0, game.canvas.width, game.canvas.height);
+    ctx.fillRect(0, 0, GameState.canvas.width, GameState.canvas.height);
 
     ctx.fillStyle = '#ffffff20';
     for (let i = 0; i < 20; i++) {
-        const x = (i * 137 + game.animFrame * 0.1) % game.canvas.width;
-        const y = (i * 97) % (game.canvas.height - 100);
+        const x = (i * 137 + GameState.animFrame * 0.1) % GameState.canvas.width;
+        const y = (i * 97) % (GameState.canvas.height - 100);
         const size = 1 + (i % 3);
         ctx.fillRect(x, y, size, size);
     }
 }
 
 function drawLevel() {
-    const ctx = game.ctx;
-    const map = game.levelData.map;
+    const ctx = GameState.ctx;
+    const map = GameState.levelData.map;
 
     for (let row = 0; row < map.length; row++) {
         for (let col = 0; col < map[row].length; col++) {
@@ -33,8 +39,9 @@ function drawLevel() {
                     drawSpike(ctx, x, y);
                     break;
                 case 4:
-                    const coinKey = `${game.currentLevel}-${col}-${row}`;
-                    if (!game.collectedCoins.has(coinKey)) {
+                    if (coinManager && !coinManager.isCollected(col, row)) {
+                        drawCoin(ctx, x, y);
+                    } else if (!coinManager) {
                         drawCoin(ctx, x, y);
                     }
                     break;
@@ -45,8 +52,12 @@ function drawLevel() {
         }
     }
 
-    for (let hc of game.hiddenCoins) {
-        if (hc.revealed || game.revealedHiddenCoins.has(`${game.currentLevel}-${hc.col}-${hc.row}`)) {
+    for (let hc of GameState.hiddenCoins) {
+        if (coinManager && coinManager.isHiddenRevealed(hc.col, hc.row)) {
+            const x = hc.col * CONFIG.TILE_SIZE;
+            const y = hc.row * CONFIG.TILE_SIZE;
+            drawCoin(ctx, x, y);
+        } else if (!coinManager && hc.revealed) {
             const x = hc.col * CONFIG.TILE_SIZE;
             const y = hc.row * CONFIG.TILE_SIZE;
             drawCoin(ctx, x, y);
@@ -112,7 +123,7 @@ function drawCoin(ctx, x, y) {
     const centerY = y + CONFIG.TILE_SIZE / 2;
     const radius = 8;
     
-    const bobOffset = Math.sin(game.animFrame * 0.08) * 2;
+    const bobOffset = Math.sin(GameState.animFrame * 0.08) * 2;
 
     ctx.fillStyle = COLORS.COIN_SHADOW;
     ctx.beginPath();
@@ -147,7 +158,7 @@ function drawFlag(ctx, x, y) {
     ctx.arc(poleX + 2, y - CONFIG.TILE_SIZE * 1.5, 4, 0, Math.PI * 2);
     ctx.fill();
 
-    const waveOffset = Math.sin(game.animFrame * 0.05) * 3;
+    const waveOffset = Math.sin(GameState.animFrame * 0.05) * 3;
     
     ctx.fillStyle = COLORS.FLAG;
     ctx.beginPath();
@@ -171,9 +182,9 @@ function drawFlag(ctx, x, y) {
 }
 
 function drawMovingPlatforms() {
-    const ctx = game.ctx;
+    const ctx = GameState.ctx;
 
-    for (let mp of game.movingPlatforms) {
+    for (let mp of GameState.movingPlatforms) {
         const x = mp.currentX * CONFIG.TILE_SIZE;
         const y = mp.row * CONFIG.TILE_SIZE;
         const width = mp.width * CONFIG.TILE_SIZE;
@@ -201,10 +212,10 @@ function drawMovingPlatforms() {
 }
 
 function render() {
-    const ctx = game.ctx;
+    const ctx = GameState.ctx;
     
     drawBackground();
     drawLevel();
     drawMovingPlatforms();
-    game.player.draw(ctx);
+    GameState.player.draw(ctx);
 }
