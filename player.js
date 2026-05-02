@@ -103,11 +103,17 @@ class Player {
                     this.y = mpY + mpH;
                     this.vy = 0;
                 }
-                else if (this.vx > 0 && this.x + this.width - this.vx <= mpX + CONFIG.COLLISION_TOLERANCE) {
+                else if (this.vx > 0 && 
+                    this.x + this.width - this.vx <= mpX + CONFIG.COLLISION_TOLERANCE &&
+                    this.y + this.height > mpY + CONFIG.COLLISION_TOLERANCE &&
+                    this.y < mpY + mpH - CONFIG.COLLISION_TOLERANCE) {
                     this.x = mpX - this.width;
                     this.vx = 0;
                 }
-                else if (this.vx < 0 && this.x - this.vx >= mpX + mpW - CONFIG.COLLISION_TOLERANCE) {
+                else if (this.vx < 0 && 
+                    this.x - this.vx >= mpX + mpW - CONFIG.COLLISION_TOLERANCE &&
+                    this.y + this.height > mpY + CONFIG.COLLISION_TOLERANCE &&
+                    this.y < mpY + mpH - CONFIG.COLLISION_TOLERANCE) {
                     this.x = mpX + mpW;
                     this.vx = 0;
                 }
@@ -143,12 +149,16 @@ class Player {
                         this.vy = 0;
                     }
                     else if (this.vx > 0 && 
-                        this.x + this.width - this.vx <= tileX + CONFIG.COLLISION_TOLERANCE) {
+                        this.x + this.width - this.vx <= tileX + CONFIG.COLLISION_TOLERANCE &&
+                        this.y + this.height > tileY + CONFIG.COLLISION_TOLERANCE &&
+                        this.y < tileY + CONFIG.TILE_SIZE - CONFIG.COLLISION_TOLERANCE) {
                         this.x = tileX - this.width;
                         this.vx = 0;
                     }
                     else if (this.vx < 0 && 
-                        this.x - this.vx >= tileX + CONFIG.TILE_SIZE - CONFIG.COLLISION_TOLERANCE) {
+                        this.x - this.vx >= tileX + CONFIG.TILE_SIZE - CONFIG.COLLISION_TOLERANCE &&
+                        this.y + this.height > tileY + CONFIG.COLLISION_TOLERANCE &&
+                        this.y < tileY + CONFIG.TILE_SIZE - CONFIG.COLLISION_TOLERANCE) {
                         this.x = tileX + CONFIG.TILE_SIZE;
                         this.vx = 0;
                     }

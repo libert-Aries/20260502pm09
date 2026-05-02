@@ -23,7 +23,7 @@ const LEVELS = [
             [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
             [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
         ],
-        playerStart: { x: 2, y: 17 },
+        playerStart: { x: 2, y: 16 },
         movingPlatforms: [],
         hiddenCoins: []
     },
@@ -51,7 +51,7 @@ const LEVELS = [
             [1,1,1,1,1,3,3,3,3,3,3,1,1,3,3,3,3,1,1,3,3,3,3,1,1,3,3,3,3,1,1,1],
             [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
         ],
-        playerStart: { x: 2, y: 17 },
+        playerStart: { x: 2, y: 16 },
         movingPlatforms: [],
         hiddenCoins: []
     },
@@ -79,7 +79,7 @@ const LEVELS = [
             [1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
             [1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
         ],
-        playerStart: { x: 2, y: 17 },
+        playerStart: { x: 2, y: 16 },
         movingPlatforms: [
             { col: 5, row: 16, width: 3, minCol: 5, maxCol: 10, speed: 0.03, direction: 1, type: 'horizontal' },
             { col: 11, row: 13, width: 3, minCol: 11, maxCol: 17, speed: 0.04, direction: 1, type: 'horizontal' },
@@ -114,7 +114,7 @@ const LEVELS = [
             [1,1,1,1,1,3,3,0,0,3,3,1,3,3,0,0,3,3,1,3,0,0,0,3,3,1,3,3,0,0,1,1],
             [1,1,1,1,1,1,1,0,0,1,1,1,1,1,0,0,1,1,1,1,0,0,0,1,1,1,1,1,0,0,1,1]
         ],
-        playerStart: { x: 2, y: 17 },
+        playerStart: { x: 2, y: 16 },
         movingPlatforms: [
             { col: 7, row: 16, width: 2, minCol: 7, maxCol: 9, speed: 0.035, direction: 1, type: 'horizontal' },
             { col: 13, row: 13, width: 2, minCol: 13, maxCol: 15, speed: 0.04, direction: 1, type: 'horizontal' },
