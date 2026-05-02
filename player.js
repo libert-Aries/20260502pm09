@@ -1,22 +1,33 @@
 class Player {
-    constructor(x, y) {
+    constructor(x, y, inputHandler, collisionChecker, eventBus) {
         this.x = x;
         this.y = y;
         this.vx = 0;
         this.vy = 0;
         this.width = CONFIG.PLAYER_WIDTH;
         this.height = CONFIG.PLAYER_HEIGHT;
+        
         this.isGrounded = false;
+        this.wasGrounded = false;
         this.facingRight = true;
         this.walkFrame = 0;
         this.walkTimer = 0;
+        
+        this.jumpBufferTimer = 0;
+        this.coyoteTimeTimer = 0;
+        
+        this.inputHandler = inputHandler;
+        this.collisionChecker = collisionChecker;
+        this.eventBus = eventBus;
     }
 
     update(dt) {
-        if (game.keys['ArrowLeft'] || game.keys['KeyA']) {
+        this.wasGrounded = this.isGrounded;
+        
+        if (this.inputHandler.isLeftPressed()) {
             this.vx = -CONFIG.MOVE_SPEED;
             this.facingRight = false;
-        } else if (game.keys['ArrowRight'] || game.keys['KeyD']) {
+        } else if (this.inputHandler.isRightPressed()) {
             this.vx = CONFIG.MOVE_SPEED;
             this.facingRight = true;
         } else {
@@ -24,8 +35,27 @@ class Player {
             if (Math.abs(this.vx) < 0.1) this.vx = 0;
         }
 
-        if ((game.keys['ArrowUp'] || game.keys['Space'] || game.keys['KeyW']) && this.isGrounded) {
+        if (this.inputHandler.isJumpPressed()) {
+            this.jumpBufferTimer = CONFIG.JUMP_BUFFER_FRAMES;
+        }
+        
+        if (this.jumpBufferTimer > 0) {
+            this.jumpBufferTimer--;
+        }
+
+        if (this.wasGrounded && !this.isGrounded) {
+            this.coyoteTimeTimer = CONFIG.COYOTE_TIME_FRAMES;
+        }
+        
+        if (this.coyoteTimeTimer > 0) {
+            this.coyoteTimeTimer--;
+        }
+
+        const canJump = (this.isGrounded || this.coyoteTimeTimer > 0) && this.jumpBufferTimer > 0;
+        if (canJump) {
             this.vy = CONFIG.JUMP_FORCE;
+            this.jumpBufferTimer = 0;
+            this.coyoteTimeTimer = 0;
             this.isGrounded = false;
         }
 
@@ -52,7 +82,7 @@ class Player {
     handleCollisions() {
         this.isGrounded = false;
 
-        for (let mp of game.movingPlatforms) {
+        for (let mp of this.collisionChecker.getMovingPlatforms()) {
             const mpX = mp.currentX * CONFIG.TILE_SIZE;
             const mpY = mp.row * CONFIG.TILE_SIZE;
             const mpW = mp.width * CONFIG.TILE_SIZE;
@@ -63,21 +93,21 @@ class Player {
                 this.y < mpY + mpH &&
                 this.y + this.height > mpY) {
 
-                if (this.vy >= 0 && this.y + this.height - this.vy <= mpY + 5) {
+                if (this.vy >= 0 && this.y + this.height - this.vy <= mpY + CONFIG.COLLISION_TOLERANCE) {
                     this.y = mpY - this.height;
                     this.vy = 0;
                     this.isGrounded = true;
                     this.x += mp.velocityX * CONFIG.TILE_SIZE;
                 }
-                else if (this.vy < 0 && this.y - this.vy >= mpY + mpH - 5) {
+                else if (this.vy < 0 && this.y - this.vy >= mpY + mpH - CONFIG.COLLISION_TOLERANCE) {
                     this.y = mpY + mpH;
                     this.vy = 0;
                 }
-                else if (this.vx > 0 && this.x + this.width - this.vx <= mpX + 5) {
+                else if (this.vx > 0 && this.x + this.width - this.vx <= mpX + CONFIG.COLLISION_TOLERANCE) {
                     this.x = mpX - this.width;
                     this.vx = 0;
                 }
-                else if (this.vx < 0 && this.x - this.vx >= mpX + mpW - 5) {
+                else if (this.vx < 0 && this.x - this.vx >= mpX + mpW - CONFIG.COLLISION_TOLERANCE) {
                     this.x = mpX + mpW;
                     this.vx = 0;
                 }
@@ -93,32 +123,32 @@ class Player {
             for (let row = top; row <= bottom; row++) {
                 if (col < 0 || col >= CONFIG.COLS || row < 0 || row >= CONFIG.ROWS) continue;
 
-                const tile = game.levelData.map[row]?.[col];
+                const tile = this.collisionChecker.getTile(col, row);
 
                 if (tile === 1 || tile === 2) {
                     const tileX = col * CONFIG.TILE_SIZE;
                     const tileY = row * CONFIG.TILE_SIZE;
 
                     if (this.vy >= 0 && 
-                        this.y + this.height - this.vy <= tileY + 5 &&
+                        this.y + this.height - this.vy <= tileY + CONFIG.COLLISION_TOLERANCE &&
                         this.y + this.height > tileY) {
                         this.y = tileY - this.height;
                         this.vy = 0;
                         this.isGrounded = true;
                     }
                     else if (this.vy < 0 && 
-                        this.y - this.vy >= tileY + CONFIG.TILE_SIZE - 5 &&
+                        this.y - this.vy >= tileY + CONFIG.TILE_SIZE - CONFIG.COLLISION_TOLERANCE &&
                         this.y < tileY + CONFIG.TILE_SIZE) {
                         this.y = tileY + CONFIG.TILE_SIZE;
                         this.vy = 0;
                     }
                     else if (this.vx > 0 && 
-                        this.x + this.width - this.vx <= tileX + 5) {
+                        this.x + this.width - this.vx <= tileX + CONFIG.COLLISION_TOLERANCE) {
                         this.x = tileX - this.width;
                         this.vx = 0;
                     }
                     else if (this.vx < 0 && 
-                        this.x - this.vx >= tileX + CONFIG.TILE_SIZE - 5) {
+                        this.x - this.vx >= tileX + CONFIG.TILE_SIZE - CONFIG.COLLISION_TOLERANCE) {
                         this.x = tileX + CONFIG.TILE_SIZE;
                         this.vx = 0;
                     }
@@ -128,40 +158,29 @@ class Player {
                     const tileY = row * CONFIG.TILE_SIZE;
                     
                     if (this.intersectsSpike(tileX, tileY)) {
-                        this.die();
+                        this.eventBus.emit('player:die');
                         return;
                     }
                 }
                 else if (tile === 4) {
-                    const coinKey = `${game.currentLevel}-${col}-${row}`;
-                    if (!game.collectedCoins.has(coinKey)) {
-                        game.collectedCoins.add(coinKey);
-                        game.coins++;
-                        game.totalCoins++;
-                        updateUI();
-                    }
+                    this.eventBus.emit('coin:collect', { type: 'normal', col, row });
                 }
                 else if (tile === 5) {
-                    this.winLevel();
+                    this.eventBus.emit('level:complete');
                 }
             }
         }
 
-        for (let hc of game.hiddenCoins) {
-            if (!hc.revealed && !game.revealedHiddenCoins.has(`${game.currentLevel}-${hc.col}-${hc.row}`)) {
-                const hcX = hc.col * CONFIG.TILE_SIZE;
-                const hcY = hc.row * CONFIG.TILE_SIZE;
-                
-                if (this.x < hcX + CONFIG.TILE_SIZE &&
-                    this.x + this.width > hcX &&
-                    this.y < hcY + CONFIG.TILE_SIZE &&
-                    this.y + this.height > hcY) {
-                    hc.revealed = true;
-                    game.revealedHiddenCoins.add(`${game.currentLevel}-${hc.col}-${hc.row}`);
-                    game.coins++;
-                    game.totalCoins++;
-                    updateUI();
-                }
+        const hiddenCoins = this.collisionChecker.getHiddenCoins();
+        for (let hc of hiddenCoins) {
+            const hcX = hc.col * CONFIG.TILE_SIZE;
+            const hcY = hc.row * CONFIG.TILE_SIZE;
+            
+            if (this.x < hcX + CONFIG.TILE_SIZE &&
+                this.x + this.width > hcX &&
+                this.y < hcY + CONFIG.TILE_SIZE &&
+                this.y + this.height > hcY) {
+                this.eventBus.emit('coin:collect', { type: 'hidden', col: hc.col, row: hc.row });
             }
         }
 
@@ -171,7 +190,7 @@ class Player {
         }
 
         if (this.y > CONFIG.ROWS * CONFIG.TILE_SIZE + 50) {
-            this.die();
+            this.eventBus.emit('player:die');
         }
     }
 
@@ -185,24 +204,6 @@ class Player {
             return true;
         }
         return false;
-    }
-
-    die() {
-        game.lives--;
-        updateUI();
-
-        if (game.lives <= 0) {
-            gameOver();
-        } else {
-            respawnPlayer();
-        }
-    }
-
-    winLevel() {
-        game.isLevelComplete = true;
-        showOverlay('关卡完成!', `收集了 ${game.coins} 枚金币`);
-        document.getElementById('startBtn').textContent = '下一关';
-        document.getElementById('startBtn').onclick = nextLevel;
     }
 
     draw(ctx) {
