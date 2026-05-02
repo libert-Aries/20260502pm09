@@ -124,6 +124,11 @@ function handlePlayerDie() {
     }
 }
 
+function resetStartButton() {
+    document.getElementById('startBtn').textContent = '开始游戏';
+    document.getElementById('startBtn').onclick = startGame;
+}
+
 function handleLevelComplete() {
     GameState.isLevelComplete = true;
     showOverlay('关卡完成!', `收集了 ${GameState.coinManager.getCoins()} 枚金币`);
@@ -136,25 +141,29 @@ function gameOver() {
     GameState.isPlaying = false;
     showOverlay('游戏结束', `总共收集: ${GameState.coinManager.getTotalCoins()} 金币`);
     document.getElementById('startBtn').textContent = '重新开始';
+    document.getElementById('startBtn').onclick = startGame;
 }
 
 function nextLevel() {
-    GameState.currentLevel++;
-    
-    if (GameState.currentLevel >= LEVELS.length) {
+    if (GameState.currentLevel >= LEVELS.length - 1) {
         showOverlay('恭喜通关!', `总共收集: ${GameState.coinManager.getTotalCoins()} 金币\n完成所有关卡!`);
         document.getElementById('startBtn').textContent = '重新开始';
+        document.getElementById('startBtn').onclick = startGame;
         GameState.isPlaying = false;
         GameState.currentLevel = 0;
         return;
     }
 
+    GameState.currentLevel++;
+    GameState.isLevelComplete = false;
+    GameState.isPlaying = true;
+
     loadLevel(GameState.currentLevel);
     hideOverlay();
     updateUI();
     
-    GameState.isLevelComplete = false;
-    GameState.isPlaying = true;
+    resetStartButton();
+    requestAnimationFrame(gameLoop);
 }
 
 function restartGame() {
