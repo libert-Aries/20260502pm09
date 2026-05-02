@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>像素风闯关跳跃游戏</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="800" height="500"></canvas>
+        <div id="sidebar">
+            <div class="stat-box">
+                <div class="stat-label">关卡</div>
+                <div class="stat-value level" id="levelDisplay">1</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">生命值</div>
+                <div class="stat-value lives" id="livesDisplay">❤️❤️❤️</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">金币</div>
+                <div class="stat-value" id="coinsDisplay">0</div>
+            </div>
+            <div id="controls">
+                <button class="game-btn" id="restartBtn">重新开始</button>
+                <button class="game-btn" id="startBtn">开始游戏</button>
+            </div>
+        </div>
+        <div id="overlay">
+            <div class="overlay-title" id="overlayTitle">像素闯关</div>
+            <div class="overlay-text" id="overlayText">准备好了吗？</div>
+            <div class="controls-info overlay-text">
+                <div><span class="key-hint">←</span> <span class="key-hint">→</span> 移动</div>
+                <div><span class="key-hint">空格</span> 或 <span class="key-hint">↑</span> 跳跃</div>
+            </div>
+        </div>
+    </div>
+
+    <script src="config.js"></script>
+    <script src="levels.js"></script>
+    <script src="player.js"></script>
+    <script src="renderer.js"></script>
+    <script src="game.js"></script>
+</body>
+</html>
